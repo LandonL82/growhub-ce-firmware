@@ -44,48 +44,9 @@ static const char PAGE_HEADER[] =
 "<!DOCTYPE html><html><head><meta charset='utf-8'>"
 "<meta name='viewport' content='width=device-width,initial-scale=1'>"
 "<title>GrowHub</title>"
-"<style>"
-"body{font-family:sans-serif;max-width:620px;margin:20px auto;padding:0 15px;"
-"background:#1a1a2e;color:#e0e0e0}"
-"h1{color:#4ecca3}h2{color:#4ecca3;border-bottom:1px solid #333;padding-bottom:5px}"
-"input[type=text],input[type=password],input[type=number],input[type=time],select{"
-"width:100%;padding:8px;margin:4px 0 12px;box-sizing:border-box;"
-"background:#16213e;color:#e0e0e0;border:1px solid #444;border-radius:4px}"
-"input[type=file]{width:100%;margin:4px 0 8px;color:#e0e0e0}"
-"input[type=submit],button{background:#4ecca3;color:#1a1a2e;border:none;"
-"padding:10px 20px;cursor:pointer;border-radius:4px;font-weight:bold;margin:4px 2px}"
-"input[type=submit]:hover,button:hover{background:#3ba58a}"
-"a.btn-sm{display:inline-block;background:#4ecca3;color:#1a1a2e;text-decoration:none;"
-"border-radius:4px;font-weight:bold;margin:4px 2px}"
-"a.btn-sm:hover{background:#3ba58a}"
-".btn-danger{background:#e74c3c}.btn-danger:hover{background:#c0392b}"
-".btn-warn{background:#e67e22}.btn-warn:hover{background:#ca6f1e}"
-".btn-sm{padding:6px 12px;font-size:0.85em}"
-".btn-disabled{display:inline-block;background:#555;color:#999;border-radius:4px;"
-"font-weight:bold;margin:4px 2px;cursor:not-allowed}"
-".section{background:#16213e;padding:15px;border-radius:8px;margin:15px 0}"
-".status{display:inline-block;padding:3px 8px;border-radius:3px;font-size:0.85em}"
-".online{background:#2ecc71;color:#000}.offline{background:#e74c3c;color:#fff}"
-".disabled-cc{background:#888;color:#fff}.warn{background:#e67e22;color:#000}"
-".badge{display:inline-block;padding:2px 8px;border-radius:3px;font-size:0.85em;"
-"font-weight:bold;margin:0 4px}"
-".badge-on{background:#2ecc71;color:#000}.badge-off{background:#555;color:#ccc}"
-"label{font-weight:bold;display:block;margin-top:8px}"
-"table{width:100%}td{padding:4px}td:first-child{width:120px}"
-".row{display:flex;gap:8px;align-items:flex-end}"
-".row>div{flex:1}"
-".row>div>input{margin-bottom:0}"
-".sched-card{background:#1e2a1e;padding:10px;border-radius:6px;margin:8px 0}"
-".sched-card.disabled{opacity:.65}"
-".sched-head{display:flex;align-items:center;justify-content:space-between;gap:8px}"
-".cond-detail{margin:4px 0 10px 24px}"
-".note{font-size:0.8em;color:#888;margin:4px 0}"
-".fw-bar-wrap{background:#0d1526;border-radius:6px;height:10px;width:100%;"
-"margin:8px 0;overflow:hidden}"
-".fw-bar{height:100%;width:0;background:#4ecca3;border-radius:6px;"
-"transition:width 0.4s;animation:fwpulse 1.5s ease-in-out infinite}"
-"@keyframes fwpulse{0%,100%{opacity:1}50%{opacity:0.5}}"
-"</style>"
+"<meta name='color-scheme' content='light dark'>"
+"<link rel='stylesheet' href='/ui.css?v=" GROWHUB_VERSION "'>"
+"<script defer src='/ui.js?v=" GROWHUB_VERSION "'></script>"
 "<script>"
 "function scanWifi(){"
   "document.getElementById('scan-btn').disabled=true;"
@@ -111,6 +72,8 @@ static const char PAGE_HEADER[] =
 "function copyMac(){"
   "var el=document.getElementById('mac');"
   "if(!el)return;"
+  "if(!navigator.clipboard){var range=document.createRange();range.selectNodeContents(el);"
+    "var selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);return;}"
   "navigator.clipboard.writeText(el.textContent)"
   ".then(function(){"
     "var b=document.getElementById('mac-copy');"
@@ -159,24 +122,6 @@ static const char PAGE_HEADER[] =
     "});"
   "},2000);"
 "}"
-// Poll /status every 10s and update Status section DOM without page reload
-"function fmt1(v){var n=Number(v);return Number.isFinite(n)?n.toFixed(1):'--';}"
-"setInterval(function(){"
-  "fetch('/status').then(function(r){return r.json();}).then(function(d){"
-    "var e;"
-    "e=document.getElementById('st-time');if(e)e.textContent=d.time||'';"
-    "e=document.getElementById('st-sens');if(e&&d.temp!=null){"
-      "e.textContent='Temp: '+fmt1(d.temp)+'°'+d.unit+' \\u00a0 Humidity: '+fmt1(d.rh)+'% \\u00a0 Light level: '+d.light;}"
-    "['o1','o2','o3','o4'].forEach(function(k){"
-      "e=document.getElementById('b-'+k);"
-      "if(e){var on=d.relays&&d.relays[k];"
-        "e.textContent=on?'ON':'off';"
-        "e.className='badge '+(on?'badge-on':'badge-off');}});"
-    "if(d.outlet_status){d.outlet_status.forEach(function(o){"
-      "e=document.getElementById('sum-o'+o.id);"
-      "if(e)e.textContent=o.summary?(' '+o.summary):'';});}"
-  "}).catch(function(){});}"
-",10000);"
 // Toggle pump window time inputs when the window checkbox changes
 "function pw(n,cb){"
   "var el=document.getElementById('s'+n+'_pw');"
@@ -199,8 +144,7 @@ static const char PAGE_HEADER[] =
   "if(c)c.className='sched-card'+(disabled?' disabled':'');"
   "return false;}"
 "</script>"
-"</head><body>"
-"<h1>GrowHub Community Edition</h1>";
+"</head><body>";
 
 static bool appendf(char *buf, size_t len, int *n, const char *fmt, ...)
 {
@@ -364,6 +308,99 @@ static float ui_temp_to_c(float temp_ui, const growhub_config_t *cfg)
     return cfg->temp_unit == 1 ? ((temp_ui - 32.0f) * 5.0f / 9.0f) : temp_ui;
 }
 
+#define UI_PENCIL "<svg class='icon' viewBox='0 0 24 24' aria-hidden='true'><path d='m16 3 5 5-12 12-6 1 1-6Z M14 5l5 5'/></svg>"
+#define UI_INFO "<svg class='icon' viewBox='0 0 24 24' aria-hidden='true'><circle cx='12' cy='12' r='9'/><path d='M12 11v6 M12 7h.01'/></svg>"
+#define UI_WIFI "<svg class='icon' viewBox='0 0 24 24' aria-hidden='true'><path d='M2 8a16 16 0 0 1 20 0 M5 12a11 11 0 0 1 14 0 M8.5 16a5 5 0 0 1 7 0 M12 20h.01'/></svg>"
+#define UI_PLUG "<svg class='icon' viewBox='0 0 24 24' aria-hidden='true'><path d='M8 3v5 M16 3v5 M6 8h12v3a6 6 0 0 1-12 0Z M12 17v4'/></svg>"
+
+static bool render_dashboard(char *buf, int *n,
+                             const growhub_config_t *cfg, sensor_reading_t sensor,
+                             uint8_t relay_mask, bool wifi_on, int rssi,
+                             const char *time_str, const char *uptime_str,
+                             const char *time_warning, const char *sensor_warning)
+{
+    char name[MAX_DEVICE_NAME_LEN * 6 + 1], device_id[MAX_SSID_LEN * 6 + 1];
+    char temp[40], rh[24];
+    const char *mac = config_get_mac_str();
+    char fallback_id[32];
+    snprintf(fallback_id, sizeof(fallback_id), "GrowHub_%.4s", strlen(mac) >= 4 ? mac + strlen(mac) - 4 : mac);
+    html_escape(cfg->device_name, name, sizeof(name));
+    html_escape(cfg->ap_ssid[0] ? cfg->ap_ssid : fallback_id, device_id, sizeof(device_id));
+    if (sensor.temp_valid) {
+        snprintf(temp, sizeof(temp), "%.1f&deg;%c", ui_temp_from_c(sensor.temperature, cfg), cfg->temp_unit ? 'F' : 'C');
+        snprintf(rh, sizeof(rh), "%.0f%%", sensor.humidity);
+    } else {
+        snprintf(temp, sizeof(temp), "Unavailable");
+        snprintf(rh, sizeof(rh), "Unavailable");
+    }
+    if (!appendf(buf, BUF_SIZE, n,
+        "<main data-device-id='%s'><p class='eyebrow'>Growhub Community Edition</p>"
+        "<header class='device-header'><div class='device-title'><h1>%s</h1>"
+        "<button class='icon-button pencil' type='button' data-rename-field='dev_name' data-rename-value='%s' aria-label='Rename Growhub'>" UI_PENCIL "</button></div>"
+        "<span class='wifi-icon%s' id='wifi-state' role='img' aria-label='Wi-Fi %s'>" UI_WIFI "</span>"
+        "<button class='icon-button' type='button' id='device-info-button' aria-label='Device information' aria-expanded='false' aria-controls='device-info'>" UI_INFO "</button></header>"
+        "<div class='device-id'>%s</div>"
+        "<div class='device-details' id='device-info' hidden><dl class='detail-grid'>"
+        "<dt>Address</dt><dd>%s</dd><dt>Firmware</dt><dd>CE " GROWHUB_VERSION "</dd>"
+        "<dt>MAC</dt><dd><span id='mac'>%s</span> <button class='icon-button' id='mac-copy' type='button' onclick='copyMac()' aria-label='Copy MAC address'>Copy</button></dd>"
+        "<dt>Signal</dt><dd id='device-rssi'>%d dBm</dd><dt>Uptime</dt><dd id='device-uptime'>%s</dd>"
+        "<dt>Time</dt><dd id='st-time'>%s</dd><dt>Setup network</dt><dd id='device-ap'>%s</dd>"
+        "<dt>Command Center</dt><dd>%s</dd></dl></div>"
+        "<section class='readings' aria-label='Current sensor readings'>"
+        "<div class='reading'><small>Temperature</small><strong id='reading-temp' class='%s'>%s</strong></div>"
+        "<div class='reading'><small>Humidity</small><strong id='reading-rh' class='%s'>%s</strong></div>"
+        "<div class='reading'><small>Light</small><strong><span id='reading-light'>%d</span><em> / 255</em></strong></div></section>"
+        "<div id='controller-warnings' aria-live='polite'>",
+        mac, name[0] ? name : device_id, name, wifi_on ? "" : " offline", wifi_on ? "connected" : "disconnected",
+        device_id, wifi_get_sta_ip(), mac, rssi, uptime_str, time_str,
+        wifi_is_ap_active() ? "Available" : "Off",
+        mqtt_is_connected() ? "Connected" : cfg->mqtt_host[0] ? "Not connected" : "Not configured",
+        sensor.temp_valid ? "" : "unavailable", temp, sensor.temp_valid ? "" : "unavailable", rh, sensor.light)) return false;
+    if (time_warning[0] && !appendf(buf, BUF_SIZE, n, "<p class='warning'>%s <a href='#device-time'>Time settings</a></p>", time_warning)) return false;
+    if (sensor_warning[0] && !appendf(buf, BUF_SIZE, n, "<p class='warning'>%s</p>", sensor_warning)) return false;
+    if (wifi_is_in_recovery_mode() && !appendf(buf, BUF_SIZE, n, "<p class='warning'>Setup network active for Wi-Fi recovery.</p>")) return false;
+    if (!appendf(buf, BUF_SIZE, n,
+        "</div><nav class='tabs' aria-label='Controller pages'>"
+        "<a href='#controls' id='controls-tab' data-web-page='controls' aria-controls='controls' aria-selected='true'>Controls</a>"
+        "<a href='#schedules' id='schedules-tab' data-web-page='schedules' aria-controls='schedules' aria-selected='false'>Schedules</a>"
+        "<a href='#settings' id='settings-tab' data-web-page='settings' aria-controls='settings' aria-selected='false'>Settings</a></nav>"
+        "<noscript><p>JavaScript is off. All controls and settings are shown below.</p></noscript>"
+        "<section id='controls' data-web-panel='controls' aria-labelledby='controls-tab'>"
+        "<div class='page-title'><h2>Outlets</h2><span id='outlet-count'>%d on &middot; %d off</span></div><div class='outlets'>",
+        __builtin_popcount((unsigned)relay_mask & 15), 4 - __builtin_popcount((unsigned)relay_mask & 15))) return false;
+    const int slots[4] = {3, 0, 1, 2};
+    for (int id = 1; id <= 4; id++) {
+        bool manual = relays_get_outlet_mode(id) == RELAY_MODE_MANUAL;
+        bool on = (relay_mask >> slots[id - 1]) & 1;
+        char label[MAX_OUTLET_LABEL_LEN * 6 + 1], summary[SCHEDULE_SUMMARY_LEN * 6 + 1];
+        html_escape(cfg->outlet_labels[slots[id - 1]], label, sizeof(label));
+        if (!label[0]) snprintf(label, sizeof(label), "Outlet %d", id);
+        html_escape(schedule_get_outlet_summary(id), summary, sizeof(summary));
+        char stored_label[MAX_OUTLET_LABEL_LEN * 6 + 1];
+        html_escape(cfg->outlet_labels[slots[id - 1]], stored_label, sizeof(stored_label));
+        if (!appendf(buf, BUF_SIZE, n,
+            "<article class='outlet' id='outlet-%d'><form method='POST' action='/save' class='outlet-command'>"
+            "<input type='hidden' name='control_outlet' value='%d'><div class='outlet-head'>"
+            "<span class='outlet-plug%s'>" UI_PLUG "</span><div class='outlet-name'>%s"
+            "<button class='icon-button pencil' type='button' data-rename-field='label_%d' data-rename-value='%s' aria-label='Rename outlet %d'>" UI_PENCIL "</button></div>"
+            "<button class='power' type='submit' role='switch' aria-label='Outlet %d power' aria-checked='%s' name='outlet_state' value='%s'%s><span></span></button></div>"
+            "<div class='outlet-sub'>Outlet %d &middot; <span id='state-o%d'>%s</span></div>"
+            "<div class='mode-picker' role='group' aria-label='Outlet %d mode'>"
+            "<button type='submit' name='outlet_mode' value='auto' aria-pressed='%s'>Auto</button>"
+            "<button type='submit' name='outlet_mode' value='manual' aria-pressed='%s'>Manual</button></div>"
+            "<div class='outlet-summary' id='sum-o%d'>%s</div></form></article>",
+            id, id, on ? " is-on" : "", label, id, stored_label, id,
+            id, on ? "true" : "false", on ? "off" : "on", manual ? "" : " disabled",
+            id, id, on ? "On" : "Off", id, manual ? "false" : "true", manual ? "true" : "false",
+            id, summary[0] ? summary : manual ? "Manual control" : "Follows saved schedule")) return false;
+    }
+    return appendf(buf, BUF_SIZE, n,
+        "</div><div id='request-status' class='request-status' role='status' aria-live='polite'></div>"
+        "<details class='bulk-controls'><summary>Control all outlets</summary><form method='POST' action='/save'>"
+        "<button name='mode' value='auto'>All Auto</button><button name='mode' value='manual'>All Manual</button></form></details></section>"
+        "<section id='schedules' data-web-panel='schedules' aria-labelledby='schedules-tab'>");
+}
+
 // ---------------------------------------------------------------------------
 // GET / -- main config page
 // ---------------------------------------------------------------------------
@@ -373,39 +410,12 @@ static esp_err_t root_handler(httpd_req_t *req)
     sensor_reading_t s = sensors_read();
     uint8_t relay_mask = relays_get_bitmask();
     bool wifi_on = wifi_is_connected();
-    bool mqtt_on = mqtt_is_connected();
-    bool wifi_recovery = wifi_is_in_recovery_mode();
     bool cc_disabled = cfg->mqtt_disabled && cfg->mqtt_host[0];
     relay_mode_t mode = relays_get_mode();
 
     // outlet_slot[N-1] maps display Outlet N to relay_names[] index:
     // Outlet1->slot3, Outlet2->slot0, Outlet3->slot1, Outlet4->slot2
     const int outlet_slot[4] = {3, 0, 1, 2};
-
-    // Relay bit -> outlet number mapping:
-    // bit3=Outlet1, bit0=Outlet2, bit1=Outlet3, bit2=Outlet4
-    int o1_on = (relay_mask >> 3) & 1;
-    int o2_on = (relay_mask >> 0) & 1;
-    int o3_on = (relay_mask >> 1) & 1;
-    int o4_on = (relay_mask >> 2) & 1;
-
-    // relay_names slots: [0]=bit0=Outlet2, [1]=bit1=Outlet3, [2]=bit2=Outlet4, [3]=bit3=Outlet1
-    const char *name_o1 = cfg->relay_names[3];
-    const char *name_o2 = cfg->relay_names[0];
-    const char *name_o3 = cfg->relay_names[1];
-    const char *name_o4 = cfg->relay_names[2];
-    const char *label_o1 = cfg->outlet_labels[3];
-    const char *label_o2 = cfg->outlet_labels[0];
-    const char *label_o3 = cfg->outlet_labels[1];
-    const char *label_o4 = cfg->outlet_labels[2];
-
-    // Temperature display
-    float temp_display = s.temp_valid ? s.temperature : 0.0f;
-    char temp_unit_char = 'C';
-    if (cfg->temp_unit == 1) {
-        temp_display = temp_display * 9.0f / 5.0f + 32.0f;
-        temp_unit_char = 'F';
-    }
 
     // Current device time
     char time_str[32];
@@ -432,132 +442,18 @@ static esp_err_t root_handler(httpd_req_t *req)
     outlet_sched_t os_st[4];
     int os_st_count = schedule_get_outlets(os_st, 4);
 
-    // Send static header first
     httpd_resp_set_type(req, "text/html");
+    httpd_resp_set_hdr(req, "Cache-Control", "no-store");
     httpd_resp_send_chunk(req, PAGE_HEADER, HTTPD_RESP_USE_STRLEN);
-
-    // Device name: inject title update + subtitle when set
-    if (cfg->device_name[0]) {
-        char inject[256];
-        int ij = snprintf(inject, sizeof(inject),
-            "<script>document.title='%s | GrowHub'</script>"
-            "<p style='color:#888;margin:-12px 0 10px;font-size:0.95em'>%s</p>",
-            cfg->device_name, cfg->device_name);
-        httpd_resp_send_chunk(req, inject, ij);
-    }
-
-    // Dynamic body
     char *buf = malloc(BUF_SIZE);
     if (!buf) { httpd_resp_send_500(req); return ESP_FAIL; }
     int n = 0;
-
-    // Firmware / MAC line with Copy button
-    n += snprintf(buf + n, BUF_SIZE - n,
-        "<p style='color:#888'>Firmware: " GROWHUB_VERSION
-        " | MAC: <span id='mac'>%s</span>"
-        " <button id='mac-copy' class='btn-sm' onclick='copyMac()'"
-        " style='font-size:0.75em;padding:2px 7px'>Copy</button></p>",
-        config_get_mac_str());
-
-    // --- Status section ---
-    char o1_disp[240], o2_disp[240], o3_disp[240], o4_disp[240];
-    outlet_display_name(1, name_o1, label_o1, o1_disp, sizeof(o1_disp));
-    outlet_display_name(2, name_o2, label_o2, o2_disp, sizeof(o2_disp));
-    outlet_display_name(3, name_o3, label_o3, o3_disp, sizeof(o3_disp));
-    outlet_display_name(4, name_o4, label_o4, o4_disp, sizeof(o4_disp));
-
-    // CC status: disabled > connected > offline
-    const char *cc_class = cc_disabled ? "disabled-cc" : (mqtt_on ? "online" : "offline");
-    const char *cc_label = cc_disabled ? "Disabled" : (mqtt_on ? "Connected" : "Not connected");
-
-    // WiFi line: show RSSI when connected
-    char wifi_rssi_str[16] = "";
-    if (wifi_on && rssi != 0)
-        snprintf(wifi_rssi_str, sizeof(wifi_rssi_str), " (%d dBm)", rssi);
-
-    n += snprintf(buf + n, BUF_SIZE - n,
-        "<div class='section'><h2>Status</h2>"
-        "<p>WiFi: <span class='status %s'>%s</span>%s%s &nbsp; "
-        "Command Center: <span class='status %s'>%s</span>%s</p>"
-        "<p><span id='st-sens'>Temp: %.1f&deg;%c &nbsp; Humidity: %.1f%% &nbsp; Light level: %d</span></p>"
-        "<p>Time: <strong id='st-time'>%s</strong> &nbsp; Up: %s</p>"
-        "<p>Schedule: <strong>%s</strong> &nbsp; Mode: <strong>%s</strong></p>",
-        wifi_on ? "online" : "offline", wifi_on ? "Connected" : "Not connected",
-        wifi_rssi_str,
-        wifi_recovery ? " <span class='status warn'>WiFi Recovery</span>" : "",
-        cc_class, cc_label,
-        mqtt_on ? " <span class='status online'>Mirroring</span>" : "",
-        temp_display, temp_unit_char,
-        s.temp_valid ? s.humidity : 0.0f, s.light,
-        time_str, uptime_str,
-        schedule_is_active() ? "Active" : "None",
-        relays_get_manual_mask() == 0x0F ? "MANUAL" :
-        relays_get_manual_mask() ? "MIXED" : "AUTO");
-
-    if (time_warning[0]) {
-        if (time_blocked) {
-            n += snprintf(buf + n, BUF_SIZE - n,
-                "<p class='note' style='color:#e67e22'>%s "
-                "<button type='button' class='btn-sm' onclick='syncTime()'>Sync Time</button> "
-                "<a href='#device-time'>Time settings</a></p>",
-                time_warning);
-        } else {
-            n += snprintf(buf + n, BUF_SIZE - n,
-                "<p class='note' style='color:#e67e22'>%s "
-                "<a href='#device-time'>Time settings</a></p>",
-                time_warning);
-        }
+    if (!render_dashboard(buf, &n, cfg, s, relay_mask, wifi_on, rssi,
+                          time_str, uptime_str, time_warning, sensor_warning)) {
+        free(buf);
+        httpd_resp_send_chunk(req, NULL, 0);
+        return ESP_FAIL;
     }
-    if (sensor_warning[0]) {
-        n += snprintf(buf + n, BUF_SIZE - n,
-            "<p class='note' style='color:#e67e22'>%s</p>",
-            sensor_warning);
-    }
-
-    // Per-outlet status rows with firmware-owned schedule summary text.
-    const struct { int num; int on; const char *disp; const char *bid; } ost[4] = {
-        {1, o1_on, o1_disp, "b-o1"},
-        {2, o2_on, o2_disp, "b-o2"},
-        {3, o3_on, o3_disp, "b-o3"},
-        {4, o4_on, o4_disp, "b-o4"},
-    };
-    for (int i = 0; i < 4; i++) {
-        n += snprintf(buf + n, BUF_SIZE - n,
-            "<p>%s: <span id='%s' class='badge %s'>%s</span>",
-            ost[i].disp, ost[i].bid,
-            ost[i].on ? "badge-on" : "badge-off",
-            ost[i].on ? "ON" : "off");
-        const char *summary = schedule_get_outlet_summary(ost[i].num);
-        n += snprintf(buf + n, BUF_SIZE - n,
-            " <small id='sum-o%d' style='color:#888'>%s</small>",
-            ost[i].num, summary);
-        n += snprintf(buf + n, BUF_SIZE - n, "</p>");
-    }
-    n += snprintf(buf + n, BUF_SIZE - n, "</div>");
-
-    // --- Per-outlet ownership; bulk controls remain available ---
-    n += snprintf(buf + n, BUF_SIZE - n,
-        "<div class='section'><h2>Control Mode</h2>"
-        "<p>AUTO follows saved schedules. MANUAL lets you switch an outlet independently.</p>"
-        "<form method='GET' action='/save'>"
-        "<button name='mode' value='auto'>All Auto</button>"
-        "<button name='mode' value='manual'>All Manual</button></form>");
-    for (int id = 1; id <= 4; id++) {
-        bool manual = relays_get_outlet_mode(id) == RELAY_MODE_MANUAL;
-        n += snprintf(buf + n, BUF_SIZE - n,
-            "<form method='GET' action='/save'><strong>%s: %s</strong> "
-            "<input type='hidden' name='control_outlet' value='%d'>"
-            "<button name='outlet_mode' value='%s'>Switch to %s</button>",
-            ost[id - 1].disp, manual ? "MANUAL" : "AUTO", id,
-            manual ? "auto" : "manual", manual ? "Auto" : "Manual");
-        if (manual) {
-            n += snprintf(buf + n, BUF_SIZE - n,
-                "<button name='outlet_state' value='on'>ON</button>"
-                "<button name='outlet_state' value='off' class='btn-danger'>OFF</button>");
-        }
-        n += snprintf(buf + n, BUF_SIZE - n, "</form>");
-    }
-    n += snprintf(buf + n, BUF_SIZE - n, "</div>");
 
     // Keep each independently rendered section group below BUF_SIZE. A full
     // four-outlet schedule plus the later settings forms can exceed one
@@ -571,7 +467,7 @@ static esp_err_t root_handler(httpd_req_t *req)
     // --- Schedule section (V3 outlet-condition model) ---
     {
         n += snprintf(buf + n, BUF_SIZE - n,
-            "<div class='section'><h2>Schedule</h2>"
+            "<div class='section'><h2>Schedules</h2>"
             "<p class='note'>Set schedule per outlet. "
             "Changes here and in Command Center mirror the active device schedule.</p>");
 
@@ -743,15 +639,15 @@ static esp_err_t root_handler(httpd_req_t *req)
                 bool run_now_allowed = schedule_pump_run_now_allowed(on);
                 char next_str[80] = "";
                 if (pump_running) {
-                    snprintf(next_str, sizeof(next_str), " &nbsp;<small style='color:#2ecc71'>Running now</small>");
+                    snprintf(next_str, sizeof(next_str), " &nbsp;<small class='online'>Running now</small>");
                 } else if (next_secs > 0) {
                     int nh = next_secs / 3600, nm = (next_secs % 3600) / 60;
                     if (nh > 0)
                         snprintf(next_str, sizeof(next_str),
-                            " &nbsp;<small style='color:#888'>Next run in %dh %dm</small>", nh, nm);
+                            " &nbsp;<small class='secondary'>Next run in %dh %dm</small>", nh, nm);
                     else
                         snprintf(next_str, sizeof(next_str),
-                            " &nbsp;<small style='color:#888'>Next run in %dm</small>", nm);
+                            " &nbsp;<small class='secondary'>Next run in %dm</small>", nm);
                 }
 
                 n += snprintf(buf + n, BUF_SIZE - n,
@@ -805,7 +701,7 @@ static esp_err_t root_handler(httpd_req_t *req)
 
         if (sched_outlets == 0) {
             n += snprintf(buf + n, BUF_SIZE - n,
-                "<p class='note'>No outlets assigned. Assign devices in Power Outlets below first.</p>");
+                "<p class='note'>No outlets assigned. <a href='#outlet-settings'>Assign equipment</a> to create schedules.</p>");
         }
 
         n += snprintf(buf + n, BUF_SIZE - n,
@@ -824,9 +720,24 @@ static esp_err_t root_handler(httpd_req_t *req)
         return ESP_FAIL;
     }
 
+    n += snprintf(buf + n, BUF_SIZE - n,
+        "</section><section id='settings' data-web-panel='settings' aria-labelledby='settings-tab'>"
+        "<div class='page-title'><h2>Controller settings</h2></div>"
+        "<details class='section settings-group appearance'><summary>Appearance</summary><div class='settings-body'>"
+        "<label for='appearance'>Color theme</label><select id='appearance'>"
+        "<option value='auto'>Automatic (day / night)</option><option value='light'>Always light</option><option value='dark'>Always dark</option></select>"
+        "<p class='note'>Light from 7 AM to 7 PM, dark overnight. Uses this browser's local time; this preference stays in this browser.</p></div></details>");
+    char safe_ssid[MAX_SSID_LEN * 6 + 1], safe_name[MAX_DEVICE_NAME_LEN * 6 + 1];
+    char safe_mqtt[MAX_HOSTNAME_LEN * 6 + 1], safe_primary[MAX_SNTP_HOST_LEN * 6 + 1], safe_secondary[MAX_SNTP_HOST_LEN * 6 + 1];
+    html_escape(cfg->sta_ssid, safe_ssid, sizeof(safe_ssid));
+    html_escape(cfg->device_name, safe_name, sizeof(safe_name));
+    html_escape(cfg->mqtt_host, safe_mqtt, sizeof(safe_mqtt));
+    html_escape(cfg->sntp_primary, safe_primary, sizeof(safe_primary));
+    html_escape(cfg->sntp_secondary, safe_secondary, sizeof(safe_secondary));
+
     // --- WiFi section ---
     n += snprintf(buf + n, BUF_SIZE - n,
-        "<div class='section'><h2>WiFi</h2>"
+        "<details class='section settings-group' id='wifi-settings'><summary>Wi-Fi &amp; setup network</summary><div class='settings-body'>"
         "<button onclick='scanWifi()' id='scan-btn'>Scan for Networks</button>"
         "<select id='ssid-sel' onchange='pickSsid(this)' style='margin-top:8px'>"
         "<option value=''>-- scan first --</option></select>"
@@ -837,7 +748,7 @@ static esp_err_t root_handler(httpd_req_t *req)
         "<input type='password' name='password' value=''>"
         "<input type='submit' value='Save &amp; Connect'>"
         "</form>",
-        cfg->sta_ssid);
+        safe_ssid);
 
     if (cfg->sta_ssid[0]) {
         n += snprintf(buf + n, BUF_SIZE - n,
@@ -850,30 +761,30 @@ static esp_err_t root_handler(httpd_req_t *req)
     }
     n += snprintf(buf + n, BUF_SIZE - n,
         "<form method='GET' action='/save' style='margin-top:12px'>"
-        "<label>Keep setup access point active while connected</label>"
+        "<label>Keep setup network available while connected</label>"
         "<label style='font-weight:normal'>"
         "<input type='radio' name='keep_ap' value='1' %s> Yes</label>&nbsp;"
         "<label style='font-weight:normal'>"
         "<input type='radio' name='keep_ap' value='0' %s> No</label>"
-        "<p class='note'>When disabled, the setup AP returns after five minutes without WiFi.</p>"
-        "<input type='submit' value='Save AP Setting'>"
-        "</form></div>",
+        "<p class='note'>Broadcast the Growhub setup network while connected to Wi-Fi. If disabled, it returns after five minutes without Wi-Fi.</p>"
+        "<input type='submit' value='Save setup network'>"
+        "</form></div></details>",
         cfg->keep_ap_active ? "checked" : "",
         cfg->keep_ap_active ? "" : "checked");
 
     // --- Command Center section ---
     n += snprintf(buf + n, BUF_SIZE - n,
-        "<div class='section'><h2>Command Center</h2>"
+        "<details class='section settings-group'><summary>MQTT / Command Center</summary><div class='settings-body'>"
         "<form method='GET' action='/save'>"
         "<label>Server address</label><input type='text' name='mqtt_host' value='%s'>"
         "<label>Port</label><input type='number' name='mqtt_port' value='%d'>"
         "<input type='submit' value='Save'>"
         "</form>",
-        cfg->mqtt_host, cfg->mqtt_port);
+        safe_mqtt, cfg->mqtt_port);
 
     if (cc_disabled) {
         n += snprintf(buf + n, BUF_SIZE - n,
-            "<p class='note' style='color:#e67e22'>Command Center is disabled. "
+            "<p class='warning'>Command Center is disabled. "
             "Save the server address above or click Reconnect to resume.</p>"
             "<form method='GET' action='/save' style='margin-top:4px'>"
             "<input type='hidden' name='cc_reconnect' value='1'>"
@@ -886,15 +797,15 @@ static esp_err_t root_handler(httpd_req_t *req)
             "<button type='submit' class='btn-warn btn-sm'>Disconnect CC</button>"
             "</form>");
     }
-    n += snprintf(buf + n, BUF_SIZE - n, "</div>");
+    n += snprintf(buf + n, BUF_SIZE - n, "</div></details>");
 
     // --- Device section ---
     n += snprintf(buf + n, BUF_SIZE - n,
-        "<div class='section' id='device-time'><h2>Device</h2>"
+        "<details class='section settings-group' id='device-time'><summary>Device &amp; time</summary><div class='settings-body'>"
         "<form method='GET' action='/save'>"
         "<label>Name</label><input type='text' name='dev_name' value='%s'>"
         "<label>Timezone</label><select name='timezone'>",
-        cfg->device_name);
+        safe_name);
     for (size_t i = 0; i < TZ_COUNT; i++) {
         bool sel = strcmp(TZ_TABLE[i].posix, cfg->timezone) == 0;
         n += snprintf(buf + n, BUF_SIZE - n,
@@ -923,15 +834,15 @@ static esp_err_t root_handler(httpd_req_t *req)
         cfg->temp_unit == 1 ? "checked" : "",
         cfg->time_src == 0 ? "checked" : "",
         cfg->time_src == 1 ? "checked" : "",
-        cfg->sntp_primary,
-        cfg->sntp_secondary);
+        safe_primary,
+        safe_secondary);
 
     if (cfg->time_src == 1) {
         n += snprintf(buf + n, BUF_SIZE - n,
             "<br><button onclick='syncTime()' style='margin-top:8px'>"
             "Sync Time from Browser</button>");
     }
-    n += snprintf(buf + n, BUF_SIZE - n, "</div>");
+    n += snprintf(buf + n, BUF_SIZE - n, "</div></details>");
 
     if (!flush_page_chunk(req, buf, &n)) {
         free(buf);
@@ -941,23 +852,23 @@ static esp_err_t root_handler(httpd_req_t *req)
 
     // --- Power Outlets section ---
     n += snprintf(buf + n, BUF_SIZE - n,
-        "<div class='section'><h2>Power Outlets</h2>"
+        "<details class='section settings-group' id='outlet-settings'><summary>Outlet names &amp; equipment</summary><div class='settings-body'>"
         "<p class='note'>Assignments drive schedules. Labels name the specific equipment.</p>");
     n += snprintf(buf + n, BUF_SIZE - n,
-        "<form method='GET' action='/save'><table>");
+        "<form method='GET' action='/save'>");
     for (int on = 1; on <= 4; on++) {
         int slot = outlet_slot[on - 1];
         char safe_label[(MAX_OUTLET_LABEL_LEN * 6) + 1];
         html_escape(cfg->outlet_labels[slot], safe_label, sizeof(safe_label));
-        n += snprintf(buf + n, BUF_SIZE - n, "<tr><td><label>Outlet %d</label></td><td>", on);
+        n += snprintf(buf + n, BUF_SIZE - n, "<div class='assignment'><strong>Outlet %d</strong><div class='row'><div><label>Equipment type</label>", on);
         n += write_outlet_select(buf + n, BUF_SIZE - n, on, cfg->relay_names[slot]);
         n += snprintf(buf + n, BUF_SIZE - n,
-            "</td><td><input type='text' name='label_%d' maxlength='%d' "
-            "value='%s' placeholder='Outlet %d'></td></tr>",
+            "</div><div><label>Outlet name</label><input type='text' name='label_%d' maxlength='%d' "
+            "value='%s' placeholder='Outlet %d'></div></div></div>",
             on, MAX_OUTLET_LABEL_LEN, safe_label, on);
     }
     n += snprintf(buf + n, BUF_SIZE - n,
-        "</table><input type='submit' value='Save'></form></div>");
+        "<input type='submit' value='Save outlets'></form></div></details>");
 
     if (!flush_page_chunk(req, buf, &n)) {
         free(buf);
@@ -967,7 +878,7 @@ static esp_err_t root_handler(httpd_req_t *req)
 
     // --- Firmware Update section ---
     n += snprintf(buf + n, BUF_SIZE - n,
-        "<div class='section'><h2>Firmware Update</h2>"
+        "<details class='section settings-group' id='firmware-settings'><summary>Firmware updates</summary><div class='settings-body'>"
         "<div id='release-updates'></div><script defer src='/update_ui.js'></script>"
         "<label>Upload .bin file</label>"
         "<input type='file' id='fw-file' accept='.bin'>"
@@ -981,12 +892,12 @@ static esp_err_t root_handler(httpd_req_t *req)
         "<form method='GET' action='/save'>"
         "<input type='text' name='ota_url' placeholder='https://example.com/firmware.bin'>"
         "<input type='submit' value='Flash from URL'>"
-        "</form></div>");
+        "</form></div></details>");
 
 
     // --- Actions ---
     n += snprintf(buf + n, BUF_SIZE - n,
-        "<div class='section'><h2>Actions</h2>"
+        "<details class='section settings-group'><summary>Diagnostics &amp; actions</summary><div class='settings-body'>"
         "<form method='GET' action='/save' style='display:inline'>"
         "<input type='hidden' name='reboot' value='1'>"
         "<button type='submit'>Reboot</button></form> "
@@ -996,8 +907,13 @@ static esp_err_t root_handler(httpd_req_t *req)
         " onclick=\"return confirm('Erase ALL settings and reboot into setup mode?')\">Factory Reset</button>"
         "</form> "
         "<a class='btn-sm' href='/diagnostics'>Hardware override</a>"
-        "</div>"
-        "</body></html>");
+        "</div></details></section>"
+        "<dialog id='rename-dialog'><form method='POST' action='/save'><h2>Growhub name</h2>"
+        "<label for='rename-value'>Name</label><input id='rename-value' type='text' maxlength='32' name='dev_name'>"
+        "<div class='dialog-actions'><button class='icon-button' type='button' data-cancel>Cancel</button>"
+        "<button type='submit'>Save</button></div></form></dialog>"
+        "<footer class='footer'><span>Local control &middot; CE " GROWHUB_VERSION "</span><a href='/diagnostics'>Hardware override</a></footer>"
+        "</main></body></html>");
 
     if (!flush_page_chunk(req, buf, &n)) {
         free(buf);
@@ -1017,7 +933,7 @@ static esp_err_t diagnostics_handler(httpd_req_t *req)
     const growhub_config_t *cfg = config_get();
     char body[2048];
     int n = snprintf(body, sizeof(body),
-        "<p><a href='/'>&larr; Back to device</a></p>"
+        "<h1>Growhub</h1><p><a href='/#settings'>&larr; Back to device</a></p>"
         "<div class='section'><h2>Hardware override</h2>"
         "<p class='note' style='color:#e67e22'>Use this only for a suspected GPIO "
         "or LED-circuit fault that could interfere with normal device startup "
@@ -2061,6 +1977,16 @@ static esp_err_t update_handler(httpd_req_t *req)
     if (!json) return httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Out of memory");
     esp_err_t result = httpd_resp_sendstr(req, json); free(json); return result;
 }
+extern const char web_ui_css[] asm("_binary_ui_css_start");
+extern const char web_ui_js[] asm("_binary_ui_js_start");
+static esp_err_t ui_asset_handler(httpd_req_t *req)
+{
+    bool css = !strncmp(req->uri, "/ui.css", 7);
+    httpd_resp_set_type(req, css ? "text/css" : "application/javascript");
+    httpd_resp_set_hdr(req, "Cache-Control", "public, max-age=3600");
+    return httpd_resp_sendstr(req, css ? web_ui_css : web_ui_js);
+}
+
 static esp_err_t update_js_handler(httpd_req_t *req)
 {
     httpd_resp_set_type(req, "application/javascript");
@@ -2071,7 +1997,7 @@ void webserver_init(void)
 {
     httpd_config_t http_cfg = HTTPD_DEFAULT_CONFIG();
     http_cfg.uri_match_fn = httpd_uri_match_wildcard;
-    http_cfg.max_uri_handlers = 16;
+    http_cfg.max_uri_handlers = 18;
     http_cfg.stack_size = 8192;
     // ESP32 has 10 lwIP sockets total. Keep headroom for MQTT, DNS, and OTA,
     // and evict an idle browser session instead of wedging the HTTP listener.
@@ -2086,6 +2012,8 @@ void webserver_init(void)
     }
 
     httpd_uri_t uris[] = {
+        {.uri="/ui.css", .method=HTTP_GET, .handler=ui_asset_handler},
+        {.uri="/ui.js", .method=HTTP_GET, .handler=ui_asset_handler},
         {.uri="/api/v1/settings", .method=HTTP_GET, .handler=settings_handler},
         {.uri="/api/v1/settings", .method=HTTP_POST, .handler=save_handler},
         {.uri="/api/v1/status", .method=HTTP_GET, .handler=status_handler},

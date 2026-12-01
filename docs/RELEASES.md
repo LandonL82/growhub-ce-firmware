@@ -21,6 +21,9 @@ version `1.2.5C` so it cannot be confused with the frozen `1.2.0C` artifacts.
 Hardware validation is complete for the tested candidate; it is not yet a
 published upstream release. See [ADR 0005](adr/0005-per-outlet-control-modes.md)
 and the [validation record](VALIDATION-v1.2.5C.md) for scope and completed checks.
+The mobile web follow-up uses `1.2.6C`; its new build/browser checks are recorded
+separately in [1.2.6C notes](RELEASE-NOTES-v1.2.6C.md), without extending the
+earlier hardware sign-off to an untested binary.
 Both `GROWHUB_VERSION` in `firmware/platformio.ini` and `CONFIG_APP_PROJECT_VER`
 in `firmware/sdkconfig.growhub` must match; building does not increment them.
 

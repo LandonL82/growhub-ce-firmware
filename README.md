@@ -7,14 +7,29 @@ Growhub CE keeps Growhub hardware usable after Niwa's cloud shutdown. Once insta
 
 ## Proposed independent outlet control
 
-This branch adds a saved AUTO/MANUAL mode for each outlet. Use the Control Mode
-section to choose each outlet's mode and switch manual outlets ON/OFF while the
-others follow schedules. All Auto and All Manual remain available.
+This branch adds a saved AUTO/MANUAL mode for each outlet. On the Controls page,
+choose each outlet's mode and switch manual outlets ON/OFF while the others
+follow schedules. All Auto and All Manual remain under Control all outlets.
 See [ADR 0005](docs/adr/0005-per-outlet-control-modes.md) for compatibility and
 verification status. CE-to-CE OTA, native reboot, settings preservation and
 independent outlet modes have been checked on physical hardware; the controller
 owner has confirmed hardware validation complete. See the
 [validation record](docs/VALIDATION-v1.2.5C.md) for the evidence.
+
+## Mobile browser interface — proposed 1.2.6C
+
+The browser interface now follows the Growhub Remote app: a compact device
+header, temperature/humidity/light readings, grouped outlet controls, small
+rename pencils, and Wi-Fi/device information. Schedules and Settings have their
+own pages. Wi-Fi and setup-network advertising, device/time, MQTT, equipment,
+firmware updates, and hardware overrides remain available.
+
+Appearance defaults to light from 7 AM to 7 PM and dark overnight, using the
+browser's local time. Always light / Always dark overrides are stored only in
+that browser. The interface and its icons are served by the controller without
+external fonts, scripts, or services. Existing API and form field contracts remain.
+
+See [1.2.6C notes and validation scope](docs/RELEASE-NOTES-v1.2.6C.md).
 
 ## Install CE Firmware
 
@@ -59,12 +74,14 @@ Current CE firmware supports:
 The current release firmware and initial Command Center compatibility baseline
 is `1.1.0C`.
 
-The proposed development candidate is `1.2.5C`: independent outlet modes, an
+The proposed development candidate is `1.2.6C`: the mobile web redesign plus independent outlet modes, an
 additive [local settings API](docs/HTTP-API.md), and the native
 [Growhub Remote iOS companion](ios/GrowhubRemote/README.md). It preserves the
 existing web/MQTT interfaces and earlier CE app compatibility. It is not a
-published firmware release; physical relay/reboot/OTA acceptance remains pending.
-See [candidate notes](docs/RELEASE-NOTES-v1.2.5C.md).
+published firmware release. The earlier 1.2.5C firmware passed the recorded
+physical checks; the new 1.2.6C UI build has local build/browser coverage and
+has not yet been OTA-tested on hardware.
+See [candidate notes](docs/RELEASE-NOTES-v1.2.6C.md).
 
 Known limitations:
 
