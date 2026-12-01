@@ -79,8 +79,9 @@ additive [local settings API](docs/HTTP-API.md), and the native
 [Growhub Remote iOS companion](ios/GrowhubRemote/README.md). It preserves the
 existing web/MQTT interfaces and earlier CE app compatibility. It is not a
 published firmware release. The earlier 1.2.5C firmware passed the recorded
-physical checks; the new 1.2.6C UI build has local build/browser coverage and
-has not yet been OTA-tested on hardware.
+physical checks. The exact 1.2.6C UI image has now completed CE-to-CE OTA and
+its restart on hardware, with all 91 saved settings preserved and the live
+browser page and embedded assets verified.
 See [candidate notes](docs/RELEASE-NOTES-v1.2.6C.md).
 
 Known limitations:

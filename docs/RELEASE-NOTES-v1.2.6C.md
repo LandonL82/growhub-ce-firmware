@@ -52,11 +52,26 @@ Local checks:
   controls remain usable after a save. A refused command keeps the last confirmed
   mode/state, shows an error, and restores usable controls. Browser console reports no errors.
 
-These browser interactions used a local test server and operated no physical
-relays. The earlier hardware sign-off applies to the exact 1.2.5C image in its
-[validation record](VALIDATION-v1.2.5C.md), not to this binary. This 1.2.6C build
-has not yet been installed or OTA/reboot-tested on a physical Growhub; the
-previously used controller address was not reachable during this work.
+The browser interaction tests above used a local test server and operated no
+physical relays. After rediscovering the controller at its changed DHCP address,
+the owner authorized the new image's installation. The following additional
+physical checks completed on December 1, 2026:
+
+| Check | Observation |
+|---|---|
+| Exact-image OTA | Uploaded the artifact identified below from 1.2.5C through `/ota_upload`; the controller returned HTTP 200 `OK`. |
+| OTA restart | The same controller identity returned online reporting 1.2.6C with a fresh uptime. This was the OTA restart, not an additional standalone reboot test. |
+| Saved settings | All 91 exported settings fields matched their pre-upload values exactly. |
+| Hardware override and modes | The operation-LED preference and the saved per-outlet manual-ownership mask were unchanged. No reset or hardware-setting change was performed. |
+| Relay boot state | All four manual outputs started OFF, as designed. No relay commands were issued by this validation. |
+| Live UI and assets | The root page and hardware-override page returned HTTP 200; controller-served CSS and JavaScript bytes matched the built source exactly. |
+| Live browser | Controls and Settings rendered on the real controller at phone width; original identity, saved outlet labels, valid sensors and new firmware version were visible. No browser console errors were reported. |
+
+Private before/after snapshots were retained locally and are not included in the
+repository. No device addresses, MACs or user network details are published here.
+The earlier physical relay acceptance and separate reboot observations remain
+scoped to the exact 1.2.5C image in its [validation record](VALIDATION-v1.2.5C.md).
+The new checks above do not claim another hands-on physical-relay acceptance run.
 
 ![Production-rendered mobile interface using simulated readings and outlets](images/web-ui-1.2.6-light.jpg)
 
