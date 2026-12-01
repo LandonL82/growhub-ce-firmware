@@ -64,6 +64,12 @@ jobs:
       - name: Test production web renderer and retained settings
         run: python3 scripts/test-web-ui.py
 
+      - name: Test browser name sync and appearance
+        run: |
+          node --check firmware/web/ui.js
+          node tests/web_ui_name_test.js
+          node tests/web_ui_theme_test.js
+
       - name: Verify frozen release hashes when present
         run: |
           set -euo pipefail

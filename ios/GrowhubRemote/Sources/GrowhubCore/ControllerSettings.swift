@@ -23,6 +23,14 @@ public struct ControllerSettings: Codable, Sendable {
         let label = value("label_\(id)").trimmingCharacters(in: .whitespacesAndNewlines)
         return label.isEmpty ? "Outlet \(id)" : label
     }
+    public func deviceNameParameters(_ name: String) throws -> [String: String] {
+        guard fields["dev_name"] != nil else { throw ControllerSettingsError.unsupported }
+        let trimmed = name.trimmingCharacters(in: .whitespaces)
+        guard trimmed.utf8.count <= 32, !trimmed.unicodeScalars.contains(where: { $0.value < 32 || $0.value == 127 }) else {
+            throw ControllerSettingsError.invalid("Growhub names can use up to 32 bytes and cannot contain control characters.")
+        }
+        return ["dev_name": trimmed.isEmpty ? "GrowHub_\(mac.suffix(4))" : trimmed]
+    }
     public func outletLabelParameters(_ name: String, outlet: Int) throws -> [String: String] {
         guard (1...4).contains(outlet), fields["label_\(outlet)"] != nil else {
             throw ControllerSettingsError.invalid("This firmware does not support a shared equipment label for this outlet.")
@@ -106,8 +114,9 @@ public struct ControllerSettings: Codable, Sendable {
         }
         return result
     }
-    public static func equivalent(_ a: String?, _ b: String?) -> Bool {
+    public static func equivalent(_ a: String?, _ b: String?, key: String? = nil) -> Bool {
         let a = a ?? "", b = b ?? ""
+        if key == "dev_name" || key?.hasPrefix("label_") == true { return a == b }
         if let x = Double(a), let y = Double(b) { return abs(x - y) < 0.051 }
         return a == b
     }
@@ -163,10 +172,10 @@ extension HubAPI {
             throw ControllerSettingsError.invalid("Factory reset would remove the disabled operation-LED hardware override. Keep the override on this controller and use individual settings instead.")
         }
         let relevant = params.keys.filter { $0 != "password" }
-        for key in relevant where !ControllerSettings.equivalent(before.fields[key], baseline.fields[key]) { throw ControllerSettingsError.changed }
+        for key in relevant where !ControllerSettings.equivalent(before.fields[key], baseline.fields[key], key: key) { throw ControllerSettingsError.changed }
         if params["sched_v3"] != nil {
             for key in Set(before.fields.keys).union(baseline.fields.keys) where key.hasPrefix("s") || key.hasPrefix("outlet_") {
-                guard ControllerSettings.equivalent(before.fields[key], baseline.fields[key]) else { throw ControllerSettingsError.changed }
+                guard ControllerSettings.equivalent(before.fields[key], baseline.fields[key], key: key) else { throw ControllerSettingsError.changed }
             }
         }
         _ = try await status(host: hub.host, expectedID: hub.id)
@@ -184,7 +193,7 @@ extension HubAPI {
         let after = try await settings(hub)
         for key in relevant where ControllerSettings.allowedField(key) {
             let desired = params[key] ?? ""
-            guard ControllerSettings.equivalent(after.fields[key], desired) else { throw ControllerSettingsError.unconfirmed }
+            guard ControllerSettings.equivalent(after.fields[key], desired, key: key) else { throw ControllerSettingsError.unconfirmed }
         }
         if params["sched_v3"] != nil {
             for key in after.fields.keys where ControllerSettings.isCheckbox(key) && params[key] == nil {

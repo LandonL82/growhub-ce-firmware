@@ -77,6 +77,16 @@
   let busy = false, revision = 0, lastStatus;
   function renderStatus(data) {
     lastStatus = data;
+    if (heading && typeof data.name === 'string' && data.name) {
+      const previousName = heading.textContent;
+      heading.textContent = data.name;
+      document.title = data.name + ' | Growhub';
+      const rename = document.querySelector('[data-rename-field=dev_name]');
+      if (rename) rename.dataset.renameValue = data.name;
+      // Follow external renames without replacing an in-progress settings edit.
+      const nameInput = document.querySelector('#device-time input[name=dev_name]');
+      if (nameInput && document.activeElement !== nameInput && nameInput.value === previousName) nameInput.value = data.name;
+    }
     const valid = data.temp_valid === true;
     text('reading-temp', valid ? Number(data.temp).toFixed(1) + '°' + data.unit : 'Unavailable');
     text('reading-rh', valid ? Math.round(data.rh) + '%' : 'Unavailable');

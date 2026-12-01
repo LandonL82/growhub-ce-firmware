@@ -25,6 +25,8 @@ The mobile web follow-up uses `1.2.6C`; its new build/browser checks are recorde
 separately in [1.2.6C notes](RELEASE-NOTES-v1.2.6C.md). Its exact image has also
 completed physical OTA/startup and settings/asset verification; those results
 are distinguished from the earlier relay acceptance and separate reboot checks.
+The shared-name follow-up uses `1.2.7C`; see
+[1.2.7C notes](RELEASE-NOTES-v1.2.7C.md) for its separate validation scope.
 Both `GROWHUB_VERSION` in `firmware/platformio.ini` and `CONFIG_APP_PROJECT_VER`
 in `firmware/sdkconfig.growhub` must match; building does not increment them.
 

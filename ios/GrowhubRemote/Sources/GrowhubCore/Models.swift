@@ -57,8 +57,20 @@ public struct RememberedHub: Codable, Identifiable, Sendable {
     public var name: String
     public var alias: String = ""
     public var outletNames: [Int: String] = [:]
-    public var title: String { alias.isEmpty ? name : alias }
+    public var title: String { name.isEmpty ? deviceID : name }
     public var deviceID: String { "GrowHub_\(id.suffix(4))" }
+    // Older app builds stored a phone-only alias. Only promote it while the
+    // controller still has its factory name; a controller-owned name wins.
+    public func legacyNameParameters(_ settings: ControllerSettings) throws -> [String: String]? {
+        guard settings.mac == id else { throw HubError.identityChanged }
+        guard !alias.isEmpty, settings.value("dev_name").caseInsensitiveCompare(deviceID) == .orderedSame else { return nil }
+        return try settings.deviceNameParameters(alias)
+    }
+    public mutating func applySharedSettings(_ settings: ControllerSettings) {
+        guard settings.mac == id else { return }
+        if let sharedName = settings.fields["dev_name"] { name = sharedName }
+        applyOutletLabels(settings)
+    }
     public func outletName(_ outlet: Int) -> String { outletNames[outlet] ?? "Outlet \(outlet)" }
     public mutating func setOutletName(_ name: String, outlet: Int) {
         guard (1...4).contains(outlet) else { return }

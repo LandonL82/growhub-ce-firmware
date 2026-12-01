@@ -4,7 +4,7 @@ Free, independent native LAN companion for Growhub Community Edition firmware.
 No account, cloud service, subscription or MQTT broker is needed by the app.
 
 - Discovers and remembers multiple controllers by MAC identity.
-- Native outlet switches, local controller names and a stable GrowHub ID subtitle.
+- Native outlet switches, controller-saved names and a stable GrowHub ID subtitle.
 - Compact three-reading card, subtle name-adjacent rename pencil and Wi-Fi status
   beside an info popover for the address, firmware and signal. Request errors are
   tracked per controller.
@@ -42,9 +42,12 @@ physical controller; physical outlet switching is checked by the hardware owner.
 
 ## Privacy and licensing
 
-Controller identities/addresses, local controller names and cached equipment
-labels stay in UserDefaults on the phone. Equipment label edits are saved directly
-on the controller and shared with its other local clients. Status/configuration are held in memory. Wi-Fi passwords are not returned
+Controller identities/addresses and cached controller/equipment names stay in
+UserDefaults on the phone. Growhub and equipment name edits are saved directly on
+the controller and shared with the browser and other local clients. Browser name
+changes appear on the next app status refresh. The original GrowHub ID remains
+visible. Existing phone-only names migrate only when the controller still uses
+its default name; an existing custom controller name takes precedence. Status/configuration are held in memory. Wi-Fi passwords are not returned
 by the API or retained as app settings. There are no analytics/tracking SDKs.
 See [privacy](../../docs/growhub-remote/privacy.md) and
 [support](../../docs/growhub-remote/support.md). Earlier binary builds embedded

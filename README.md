@@ -74,7 +74,8 @@ Current CE firmware supports:
 The current release firmware and initial Command Center compatibility baseline
 is `1.1.0C`.
 
-The proposed development candidate is `1.2.6C`: the mobile web redesign plus independent outlet modes, an
+The proposed development candidate is `1.2.7C`: shared controller names and clearer
+Run Now guidance, following the mobile web redesign plus independent outlet modes, an
 additive [local settings API](docs/HTTP-API.md), and the native
 [Growhub Remote iOS companion](ios/GrowhubRemote/README.md). It preserves the
 existing web/MQTT interfaces and earlier CE app compatibility. It is not a
@@ -82,7 +83,9 @@ published firmware release. The earlier 1.2.5C firmware passed the recorded
 physical checks. The exact 1.2.6C UI image has now completed CE-to-CE OTA and
 its restart on hardware, with all 91 saved settings preserved and the live
 browser page and embedded assets verified.
-See [candidate notes](docs/RELEASE-NOTES-v1.2.6C.md).
+See [1.2.7C candidate notes](docs/RELEASE-NOTES-v1.2.7C.md).
+The new 1.2.7C image has local build and renderer checks; physical OTA evidence
+above applies to 1.2.6C.
 
 Known limitations:
 

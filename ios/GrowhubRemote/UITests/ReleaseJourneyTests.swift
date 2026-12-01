@@ -19,7 +19,7 @@ final class ReleaseJourneyTests: XCTestCase {
         app.buttons["Close device details"].tap()
         XCTAssertFalse(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", "CE 1.2.0C", "CE 1.2.0C")).firstMatch.exists)
         app.buttons["Rename Growhub"].tap()
-        XCTAssertTrue(app.alerts["Growhub Name"].exists)
+        XCTAssertTrue(app.alerts["Growhub Name"].waitForExistence(timeout: 3))
         app.alerts.buttons["Cancel"].tap()
     }
     func testConnectionIndicatorShowsConnectedOfflineAndRequestError() {
@@ -94,6 +94,35 @@ final class ReleaseJourneyTests: XCTestCase {
         XCTAssertTrue(app.buttons["Rename Seedling lights"].waitForExistence(timeout: 3))
         XCTAssertEqual(app.switches["outlet-1-power"].label, "Seedling lights power")
     }
+    func testGrowhubNameIsSharedWithDeviceSettingsInBothDirections() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo", "--single-remembered-demo"]
+        app.launch()
+        XCTAssertTrue(app.buttons["Rename Growhub"].waitForExistence(timeout: 8))
+        app.buttons["Rename Growhub"].tap()
+        XCTAssertTrue(app.alerts["Growhub Name"].waitForExistence(timeout: 3))
+        let field = app.alerts.textFields.firstMatch
+        XCTAssertEqual(field.value as? String, "Greenhouse")
+        field.tap()
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: "Greenhouse".count) + "Kitchen garden")
+        app.alerts.buttons["Save"].tap()
+        XCTAssertTrue(app.staticTexts["Kitchen garden"].waitForExistence(timeout: 3))
+        app.swipeUp()
+        app.buttons["Full controls"].tap()
+        app.buttons["Device and time"].tap()
+        let sharedName = app.textFields["Device name"]
+        XCTAssertTrue(sharedName.waitForExistence(timeout: 3))
+        XCTAssertEqual(sharedName.value as? String, "Kitchen garden")
+        sharedName.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
+        sharedName.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: "Kitchen garden".count) + "Seedling room")
+        app.navigationBars.buttons["Save"].tap()
+        app.buttons["Save device and time"].tap()
+        XCTAssertTrue(app.buttons["Schedules"].waitForExistence(timeout: 3))
+        app.buttons["Done"].tap()
+        app.swipeDown()
+        XCTAssertTrue(app.staticTexts["Seedling room"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["GrowHub_0001"].exists)
+    }
     func testGrowhubAndOutletNamesKeepDeviceIdentity() {
         let app = XCUIApplication()
         app.launchArguments = ["--demo"]
@@ -101,10 +130,11 @@ final class ReleaseJourneyTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Greenhouse"].waitForExistence(timeout: 8))
         app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Greenhouse")).firstMatch.tap()
         app.buttons["Rename Growhub"].tap()
-        XCTAssertTrue(app.alerts["Growhub Name"].exists)
+        XCTAssertTrue(app.alerts["Growhub Name"].waitForExistence(timeout: 3))
         app.alerts.textFields.firstMatch.tap()
-        app.alerts.textFields.firstMatch.typeText("Kitchen garden")
+        app.alerts.textFields.firstMatch.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: "Greenhouse".count) + "Kitchen garden")
         app.alerts.buttons["Save"].tap()
+        XCTAssertTrue(app.staticTexts["growhub-name"].waitForExistence(timeout: 3))
         XCTAssertEqual(app.staticTexts["growhub-name"].label, "Kitchen garden")
         XCTAssertTrue(app.staticTexts["GrowHub_0001"].exists)
         app.buttons["rename-outlet-1"].tap()

@@ -20,6 +20,7 @@ typedef struct { int unused; } httpd_req_t;
 #define ESP_LOGE(tag, ...) ((void)(tag), fprintf(stderr, __VA_ARGS__))
 static growhub_config_t fixture;
 static bool invalid_sensor;
+static bool manual_pump;
 static esp_err_t httpd_resp_set_type(httpd_req_t *r, const char *v) { (void)r; (void)v; return 0; }
 static esp_err_t httpd_resp_set_hdr(httpd_req_t *r, const char *k, const char *v) { (void)r; (void)k; (void)v; return 0; }
 static esp_err_t httpd_resp_send_chunk(httpd_req_t *r, const char *b, int n) {
@@ -33,7 +34,7 @@ const char *config_get_mac_str(void) { return "000000000001"; }
 sensor_reading_t sensors_read(void) { return (sensor_reading_t){.temperature=23.4f,.humidity=58,.light=180,.temp_valid=!invalid_sensor}; }
 uint8_t relays_get_bitmask(void) { return 9; }
 relay_mode_t relays_get_mode(void) { return RELAY_MODE_AUTO; }
-relay_mode_t relays_get_outlet_mode(int id) { return id < 3 ? RELAY_MODE_AUTO : RELAY_MODE_MANUAL; }
+relay_mode_t relays_get_outlet_mode(int id) { return manual_pump ? RELAY_MODE_MANUAL : id < 3 ? RELAY_MODE_AUTO : RELAY_MODE_MANUAL; }
 static bool wifi_is_connected(void) { return true; }
 static bool wifi_is_ap_active(void) { return true; }
 static bool wifi_is_in_recovery_mode(void) { return false; }
@@ -56,12 +57,13 @@ int schedule_get_outlets(outlet_sched_t *out, int max) {
 }
 int schedule_pump_next_run_secs(int id) { (void)id; return 3600; }
 bool schedule_pump_is_running(int id) { (void)id; return false; }
-bool schedule_pump_run_now_allowed(int id) { (void)id; return true; }
+bool schedule_pump_run_now_allowed(int id) { return relays_get_outlet_mode(id) == RELAY_MODE_AUTO; }
 static void fmt_time_12h(char *b, size_t n, int src) { (void)src; snprintf(b,n,"1:22 PM"); }
 static void fmt_uptime(char *b, size_t n) { snprintf(b,n,"3d 4h"); }
 #include "web_ui_under_test.h"
 int main(int argc, char **argv) {
     invalid_sensor=argc>1 && !strcmp(argv[1],"invalid");
+    manual_pump=argc>1 && !strcmp(argv[1],"manual-pump");
     strcpy(fixture.device_name,"Greenhouse");
     strcpy(fixture.sta_ssid,"Test network");
     strcpy(fixture.ap_ssid,"GrowHub_0001");

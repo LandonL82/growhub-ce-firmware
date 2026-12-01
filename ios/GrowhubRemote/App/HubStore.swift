@@ -64,18 +64,14 @@ import GrowhubCore
         remember(try await HubAPI.shared.status(host: normalized), host: normalized)
     }
     func forget(_ id: String) { hubs.removeAll { $0.id == id }; statuses[id] = nil; controllerSettings[id] = nil; controllerErrors[id] = nil; persist() }
-    func rename(_ id: String, name: String) {
-        guard let index = hubs.firstIndex(where: { $0.id == id }) else { return }
-        hubs[index].alias = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        persist()
-    }
     func receiveSettings(_ settings: ControllerSettings) {
         guard let index = hubs.firstIndex(where: { $0.id == settings.mac }) else { return }
         controllerSettings[settings.mac] = settings
-        hubs[index].applyOutletLabels(settings)
+        hubs[index].applySharedSettings(settings)
         persist()
     }
     func refreshDetails(_ hub: RememberedHub) async {
+        guard !busy.contains(hub.id) else { return }
         if demoMode {
             if controllerSettings[hub.id] == nil { receiveSettings(NativeControllerModel.demoSettings(hub)) }
             return
@@ -86,6 +82,33 @@ import GrowhubCore
             let settings = try await HubAPI.shared.settings(hub)
             guard generation == modeGeneration else { return }
             receiveSettings(settings)
+            if let current = hubs.first(where: { $0.id == hub.id }), !current.alias.isEmpty {
+                if let params = try current.legacyNameParameters(settings), let name = params["dev_name"] {
+                    await renameGrowhub(current, name: name, baseline: settings)
+                } else if let index = hubs.firstIndex(where: { $0.id == hub.id }) {
+                    hubs[index].alias = ""; persist()
+                }
+            }
+        } catch { if generation == modeGeneration { message = error.localizedDescription; controllerErrors[hub.id] = message } }
+    }
+    func renameGrowhub(_ hub: RememberedHub, name: String, baseline: ControllerSettings) async {
+        guard !busy.contains(hub.id) else { return }
+        busy.insert(hub.id); message = nil; controllerErrors[hub.id] = nil
+        let generation = modeGeneration
+        defer { busy.remove(hub.id) }
+        do {
+            guard baseline.mac == hub.id else { throw HubError.identityChanged }
+            let params = try baseline.deviceNameParameters(name)
+            let confirmed: ControllerSettings?
+            if demoMode {
+                var settings = controllerSettings[hub.id] ?? baseline
+                settings.fields.merge(params) { _, new in new }
+                confirmed = settings
+            } else { confirmed = try await HubAPI.shared.writeSettings(hub, params: params, baseline: baseline) }
+            guard generation == modeGeneration, let confirmed,
+                  let index = hubs.firstIndex(where: { $0.id == hub.id }) else { return }
+            hubs[index].alias = ""
+            receiveSettings(confirmed)
         } catch { if generation == modeGeneration { message = error.localizedDescription; controllerErrors[hub.id] = message } }
     }
     func renameOutlet(_ hub: RememberedHub, name: String, outlet: Int, baseline: ControllerSettings) async {

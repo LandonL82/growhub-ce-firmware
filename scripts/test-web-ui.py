@@ -71,7 +71,7 @@ def main():
         tmp = Path(tmp)
         (tmp / "web_ui_under_test.h").write_text(unit)
         subprocess.run([os.environ.get("CC", "cc"), "-std=c11", "-Wall", "-Wextra", "-Werror", "-Wno-unused-function", "-fsanitize=address,undefined", "-g", "-I" + str(REPO / "firmware/src"), "-I" + str(tmp), str(REPO / "tests/web_ui_fixture.c"), "-o", str(tmp / "render")], check=True)
-        for case in ["normal", "invalid", "maximum"]:
+        for case in ["normal", "invalid", "maximum", "manual-pump"]:
             result = subprocess.run([str(tmp / "render"), case], capture_output=True, text=True, check=True, env={**os.environ, "ASAN_OPTIONS": "detect_leaks=0"})
             html = result.stdout
             page = Page()
@@ -88,6 +88,9 @@ def main():
                 assert not any(a.get("name") == "mode" for _, a in form)
             if case == "invalid":
                 assert "class='unavailable'>Unavailable" in html
+            if case == "manual-pump":
+                assert "Switch this outlet to Auto to use Run Now." in html
+                assert "href='/save?pump_run_now=" not in html
             if case == "maximum":
                 assert "value='" + "&#39;" * 32 + "'" in html
             if case == "normal" and args.export:

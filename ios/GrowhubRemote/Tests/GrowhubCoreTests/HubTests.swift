@@ -171,7 +171,9 @@ final class HubTests: XCTestCase {
         [{"id":"AABBCCDDEEFF","host":"192.168.1.5","name":"GrowHub_EEFF","alias":"My greenhouse"}]
         """
         var hubs = try JSONDecoder().decode([RememberedHub].self, from: Data(previous.utf8))
-        XCTAssertEqual(hubs[0].title, "My greenhouse")
+        XCTAssertEqual(hubs[0].title, "GrowHub_EEFF")
+        XCTAssertEqual(try hubs[0].legacyNameParameters(settings(fields: ["dev_name":"growhub_EEFF"])), ["dev_name":"My greenhouse"])
+        hubs[0].applySharedSettings(settings(fields: ["dev_name":"My greenhouse"]))
         XCTAssertEqual(hubs[0].deviceID, "GrowHub_EEFF")
         XCTAssertEqual(hubs[0].outletName(1), "Outlet 1")
         hubs[0].setOutletName(" Grow lights ", outlet: 1)
@@ -183,6 +185,45 @@ final class HubTests: XCTestCase {
         XCTAssertEqual(restored[1].outletName(1), "Outlet 1")
         hubs[0].setOutletName(" \n ", outlet: 1)
         XCTAssertEqual(hubs[0].outletName(1), "Outlet 1")
+    }
+    func testSharedGrowhubNameWinsOverOldAliasAndKeepsIdentity() throws {
+        var hub = RememberedHub(status: try decode(), host: "192.168.1.5")
+        hub.alias = "Old phone name"
+        XCTAssertNil(try hub.legacyNameParameters(settings(fields: ["dev_name":"Browser name"])))
+        hub.applySharedSettings(settings(fields: ["dev_name":"Browser name"]))
+        XCTAssertEqual(hub.title, "Browser name")
+        XCTAssertEqual(hub.deviceID, "GrowHub_EEFF")
+        hub.applySharedSettings(settings(fields: ["dev_name":"Wrong device"], mac: "112233445566"))
+        XCTAssertEqual(hub.title, "Browser name")
+        XCTAssertThrowsError(try hub.legacyNameParameters(settings(mac: "112233445566")))
+        hub.alias = String(repeating: "é", count: 17)
+        XCTAssertThrowsError(try hub.legacyNameParameters(settings(fields: ["dev_name":"GrowHub_EEFF"])))
+    }
+    func testGrowhubRenameOnlyWritesNameWithFirmwareLimitsAndBlankReset() throws {
+        let shared = settings(fields: ["dev_name":"Garden", "label_1":"Lights", "s1_disabled":"0"])
+        XCTAssertEqual(try shared.deviceNameParameters(" Kitchen & garden "), ["dev_name":"Kitchen & garden"])
+        XCTAssertEqual(try shared.deviceNameParameters("   "), ["dev_name":"GrowHub_EEFF"])
+        XCTAssertEqual(try shared.deviceNameParameters(String(repeating: "é", count: 16))["dev_name"]?.utf8.count, 32)
+        for invalid in [String(repeating: "é", count: 17), "Bad\nname", "Bad\u{7f}name"] {
+            XCTAssertThrowsError(try shared.deviceNameParameters(invalid))
+        }
+    }
+    func testNameRenameDetectsConcurrentBrowserEdit() async throws {
+        let hub = RememberedHub(status: try decode(), host: "192.168.1.5")
+        let original = settings(fields: ["dev_name":"Garden"])
+        let client = api([legacy, try json(settings(fields: ["dev_name":"Browser name"]))])
+        do { _ = try await client.writeSettings(hub, params: original.deviceNameParameters("Phone name"), baseline: original); XCTFail("Must reject stale name") }
+        catch ControllerSettingsError.changed {} catch { XCTFail("Unexpected error: \(error)") }
+        XCTAssertTrue(FakeHTTP.requests.allSatisfy { $0.httpMethod == "GET" })
+    }
+    func testNumericNameRequiresExactReadback() async throws {
+        let hub = RememberedHub(status: try decode(), host: "192.168.1.5")
+        let original = settings(fields: ["dev_name":"Garden"])
+        let client = api([legacy, try json(original), legacy, "{\"accepted\":true}", legacy, try json(settings(fields: ["dev_name":"1"]))])
+        do { _ = try await client.writeSettings(hub, params: original.deviceNameParameters("1.01"), baseline: original); XCTFail("Names must match exactly") }
+        catch ControllerSettingsError.unconfirmed {} catch { XCTFail("Unexpected error: \(error)") }
+        XCTAssertTrue(ControllerSettings.equivalent("15", "15.0", key: "s1_run"))
+        XCTAssertFalse(ControllerSettings.equivalent("01", "1", key: "label_1"))
     }
     func testControllerLabelsReplaceCachedAppNamesAndClearAcrossRefresh() throws {
         var hub = RememberedHub(status: try decode(), host: "192.168.1.5")

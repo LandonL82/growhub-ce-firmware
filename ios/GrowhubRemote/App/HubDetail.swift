@@ -22,7 +22,15 @@ struct HubDetail: View {
                         CompactHubReadings(status: status)
                     } header: {
                         CompactHubHeader(hub: hub, status: status, error: store.controllerErrors[id], firmware: store.controllerSettings[id]?.fw) {
-                            editedOutlet = nil; alias = hub.alias; rename = true
+                            Task {
+                                await store.refreshDetails(hub)
+                                guard let settings = store.controllerSettings[id], settings.fields["dev_name"] != nil else {
+                                    store.controllerErrors[id] = "Connect to this Growhub to change its shared name."
+                                    return
+                                }
+                                editedOutlet = nil; renameBaseline = settings
+                                alias = settings.value("dev_name"); rename = true
+                            }
                         }
                     } footer: {
                         if let status {
@@ -130,11 +138,13 @@ struct HubDetail: View {
                     Button("Save") {
                         if let outlet = editedOutlet, let baseline = renameBaseline {
                             Task { await store.renameOutlet(hub, name: alias, outlet: outlet, baseline: baseline) }
-                        } else { store.rename(id, name: alias) }
+                        } else if let baseline = renameBaseline {
+                            Task { await store.renameGrowhub(hub, name: alias, baseline: baseline) }
+                        }
                     }
                     Button("Cancel", role: .cancel) {}
                 } message: {
-                    Text(editedOutlet.map { "Choose a name for outlet \($0), such as Grow lights or Fan. This is the equipment label saved on the Growhub and shared with its other controls. Leave blank to reset." } ?? "Choose a name for this Growhub. Leave blank to use its original name.")
+                    Text(editedOutlet.map { "Choose a name for outlet \($0), such as Grow lights or Fan. This is the equipment label saved on the Growhub and shared with its other controls. Leave blank to reset." } ?? "This name is saved on the Growhub and shared with the browser and other phones. Its original ID stays visible underneath. Leave blank to reset the name.")
                 }
             } else { ContentUnavailableView("Growhub removed", systemImage: "powerplug") }
         }

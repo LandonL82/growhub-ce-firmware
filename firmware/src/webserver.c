@@ -685,8 +685,12 @@ static esp_err_t root_handler(httpd_req_t *req)
                             "<a href='/save?pump_run_now=%d' class='btn-sm'>Run Now</a>",
                             on);
                     } else {
+                        const char *reason = relays_get_outlet_mode(on) != RELAY_MODE_AUTO
+                            ? "Switch this outlet to Auto to use Run Now. Enabling a schedule does not change its mode."
+                            : disabled ? "Enable and save this outlet's schedule to use Run Now."
+                            : "Run Now needs a valid clock and enough time for a full run inside the saved allowed hours.";
                         n += snprintf(buf + n, BUF_SIZE - n,
-                            "<span class='btn-sm btn-disabled'>Run Now</span>");
+                            "<span class='btn-sm btn-disabled'>Run Now</span><p class='note'>%s</p>", reason);
                     }
                 }
             }
